@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Birthday Surprise</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;font-family:'Quicksand',sans-serif}
+body{margin:0; min-height:100vh; background:linear-gradient(135deg,#ffd1dc,#fff); display:flex; align-items:center; justify-content:center; overflow:hidden;}
+body::before{content:""; position:fixed; inset:0; background: radial-gradient(circle at 20% 30%,rgba(255,182,193,.35),transparent 40%), radial-gradient(circle at 80% 70%,rgba(231,84,128,.25),transparent 45%); animation:bgMove 10s ease-in-out infinite alternate;}
+@keyframes bgMove{from{transform:translateY(0)}to{transform:translateY(-20px)}}
+
+.screen{position:relative; display:none; background:white; width:90%; max-width:380px; padding:32px 22px; border-radius:28px; box-shadow:0 25px 50px rgba(231,84,128,.3); text-align:center; animation:fadeUp .7s ease;}
+.screen.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px) scale(.95)} to{opacity:1;transform:none}}
+
+h1,h2{color:#e75480;margin-bottom:12px;}
+p{color:#b84b6a;line-height:1.6;}
+.screen > *{animation:float 3.5s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+.btn{margin-top:24px;padding:14px 30px;border:none;border-radius:999px;background:#e75480;color:white;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 12px 30px rgba(231,84,128,.5);animation:btnPop .9s ease;}
+.btn:active{transform:scale(.94)}
+@keyframes btnPop{0%{opacity:0;transform:scale(.6)}60%{transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px;}
+.card{height:62px;background:#ffd1dc;border-radius:16px;font-size:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.4s;animation:cardFloat 2.5s ease-in-out infinite;}
+@keyframes cardFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.card.open{background:#e75480;color:white;transform:scale(1.1)}
+.card.match{background:#ff9dbb;color:white;box-shadow:0 0 20px rgba(231,84,128,.6);animation:matchEffect .5s;}
+@keyframes matchEffect{0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+
+.display{font-size:26px;letter-spacing:6px;margin:18px 0;color:#e75480;}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.keypad button{padding:14px;border:none;border-radius:14px;background:#ffd1dc;font-size:18px;cursor:pointer;transition:.2s;}
+.keypad button:active{transform:scale(.88)}
+
+.candles{display:flex;justify-content:center;gap:14px;margin-top:14px;}
+.flame{width:18px;height:30px;background:orange;border-radius:50%;animation:flicker .4s infinite alternate;cursor:pointer;}
+.off{background:#ccc;animation:none}
+@keyframes flicker{from{transform:scale(1)}to{transform:scale(1.2)}}
+
+.fireworks{position:absolute;width:100%;height:100%;top:0;left:0;pointer-events:none;}
+.particle{position:absolute;width:6px;height:6px;background:#e75480;border-radius:50%;animation:particleAnim 1s ease-out forwards;}
+@keyframes particleAnim{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--x), var(--y)) scale(2)}}
+
+span.letter{display:inline-block;transform:scale(0.8);opacity:0;transition:all 0.2s ease;}
+</style>
+</head>
+<body>
+
+<!-- 1 welcome -->
+<div class="screen active" id="s1">
+  <h2 id="w1"></h2>
+  <p id="w2"></p>
+  <p id="w3"></p>
+  <button class="btn" id="startBtn" style="display:none">Start Game</button>
+</div>
+
+<!-- 2 matching -->
+<div class="screen" id="s2">
+  <h2>Let's play a little Game</h2>
+  <p><b>before your surprise</b></p>
+  <p style="color:#e75480;font-weight:700">matching cards!</p>
+  <div class="grid" id="grid"></div>
+  <h2 id="winText" style="display:none;margin-top:18px">Wow, you are so good!</h2>
+  <button class="btn" id="nextFromGame" style="display:none">Next</button>
+</div>
+
+<!-- 3 passcode -->
+<div class="screen" id="s3">
+  <h2>Enter the birthday</h2>
+  <div class="display" id="code">____</div>
+  <div class="keypad">
+    <button onclick="press(1)">1</button><button onclick="press(2)">2</button><button onclick="press(3)">3</button>
+    <button onclick="press(4)">4</button><button onclick="press(5)">5</button><button onclick="press(6)">6</button>
+    <button onclick="press(7)">7</button><button onclick="press(8)">8</button><button onclick="press(9)">9</button>
+    <button onclick="back()">←</button><button onclick="press(0)">0</button><button onclick="clearAll()">C</button>
+  </div>
+</div>
+
+<!-- 4 love -->
+<div class="screen" id="s4">
+  <h2>Do you love me?</h2>
+  <button class="btn" id="yesBtn">YES</button>
+  <button class="btn" id="noBtn">NO</button>
+  <h2 id="loveText" style="display:none;margin-top:18px">eww I love you toooo 😽</h2>
+  <button class="btn" id="nextLove" style="display:none">Next</button>
+</div>
+
+<!-- 5 candles -->
+<div class="screen" id="s5">
+  <h2>Make a wish</h2>
+  <div style="font-size:72px">🎂</div>
+  <div class="candles" id="candles"></div>
+  <p id="wishText" style="display:none;margin-top:14px"></p>
+  <button class="btn" id="nextWish" style="display:none">Next</button>
+  <div class="fireworks" id="fireworks"></div>
+</div>
+
+<!-- 6 message -->
+<div class="screen" id="s6">
+  <h2 id="finalText"></h2>
+</div>
+
+<script>
+/* ---------- Navigation ---------- */
+function go(n){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s'+n).classList.add('active');
+}
+
+/* ---------- Welcome page ---------- */
+const welcomeTexts=["Whose birthday is it today?","I made this just for you 💗","Play a little game to unlock your surprise"];
+let wi=0;
+const startBtn = document.getElementById('startBtn');
+
+function showWelcome(){
+  if(wi<welcomeTexts.length){
+    const el=document.getElementById('w'+(wi+1));
+    el.style.opacity=0;
+    el.innerText=welcomeTexts[wi];
+    let op=0; 
+    const fade=setInterval(()=>{
+      op+=0.05; el.style.opacity=op; 
+      if(op>=1) clearInterval(fade);
+    },50);
+    wi++; 
+    setTimeout(showWelcome,1400);
+  } else {
+    startBtn.style.display='inline-block';
+  }
+}
+showWelcome();
+startBtn.addEventListener('click',()=> go(2));
+
+/* ---------- Matching Game ---------- */
+const icons=["💗","💗","🎀","🎀","✨","✨","🌸","🌸","🍰","🍰","💌","💌"];
+icons.sort(()=>Math.random()-0.5);
+const grid=document.getElementById('grid');
+let first=null,lock=false,matched=0;
+icons.forEach(i=>{
+  const c=document.createElement('div'); c.className='card';
+  c.onclick=()=>{
+    if(lock||c.classList.contains('open'))return;
+    c.textContent=i; c.classList.add('open');
+    if(!first){first=c}
+    else{
+      lock=true;
+      if(first.textContent===c.textContent){
+        first.classList.add('match'); c.classList.add('match');
+        matched+=2;
+        if(matched===12){
+          setTimeout(()=>{document.getElementById('winText').style.display='block'; document.getElementById('nextFromGame').style.display='inline-block';},300);
+        }
+        lock=false; first=null;
+      }else{
+        setTimeout(()=>{first.textContent=''; c.textContent=''; first.classList.remove('open'); c.classList.remove('open'); first=null; lock=false;},700);
+      }
+    }
+  }
+  grid.appendChild(c);
+});
+document.getElementById('nextFromGame').addEventListener('click',()=> go(3));
+
+/* ---------- Passcode ---------- */
+let input=''; const correct='1712';
+function update(){document.getElementById('code').innerText=input.padEnd(4,'_')}
+function press(n){if(input.length<4){input+=n;update()} if(input.length===4){if(input===correct)setTimeout(()=>go(4),500); else{input='';update()}}}
+function back(){input=input.slice(0,-1);update()}
+function clearAll(){input='';update()}
+
+/* ---------- Love ---------- */
+const noBtn=document.getElementById('noBtn');
+const yesBtn=document.getElementById('yesBtn');
+noBtn.onclick=()=>{noBtn.style.transform=`translate(${Math.random()*100-50}px,${Math.random()*100-50}px)`;}
+yesBtn.addEventListener('click',()=>{
+  document.getElementById('loveText').style.display='block';
+  document.getElementById('nextLove').style.display='inline-block';
+});
+document.getElementById('nextLove').addEventListener('click',()=> go(5));
+
+/* ---------- Candles + Fireworks + Animated Message ---------- */
+let out=0;
+const box=document.getElementById('candles');
+const fwBox=document.getElementById('fireworks');
+const wishEl=document.getElementById('wishText');
+for(let i=0;i<4;i++){
+  const f=document.createElement('div'); f.className='flame';
+  f.onclick=()=>{
+    if(!f.classList.contains('off')){
+      f.classList.add('off'); out++;
+      if(out===4){
+        // พลุปึ้ง
+        for(let j=0;j<30;j++){
+          const p=document.createElement('div'); p.className='particle';
+          p.style.left='50%'; p.style.top='50%';
+          p.style.setProperty('--x', (Math.random()*200-100)+'px');
+          p.style.setProperty('--y', (Math.random()*200-150)+'px');
+          fwBox.appendChild(p);
+          setTimeout(()=>{fwBox.removeChild(p)},1000);
+        }
+        // ข้อความทีละตัว + เต้น
+        const msg="Happy Birthday 🎉 ขอให้ปีนี้เต็มไปด้วยรอยยิ้ม ความสุข และความรักนะ 💗";
+        let i2=0;
+        wishEl.innerHTML='';
+        wishEl.style.display='block';
+        const interval=setInterval(()=>{
+          const span=document.createElement('span');
+          span.innerText=msg[i2++];
+          span.className='letter';
+          wishEl.appendChild(span);
+          setTimeout(()=>{span.style.opacity='1'; span.style.transform='scale(1)';},50);
+          if(i2>=msg.length) clearInterval(interval);
+        },80);
+        document.getElementById('nextWish').style.display='inline-block';
+      }
+    }
+  }
+  box.appendChild(f);
+}
+document.getElementById('nextWish').addEventListener('click',()=> go(6));
+</script>
+</body>
+</html>
